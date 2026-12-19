@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: weather-aware-truck-routing
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: "*"                # tighten to your onrender.com hostname after the first deploy
+      - key: GEOCODER_USER_AGENT
+        value: "weather-aware-truck-routing/1.0 (contact: you@example.com)"
+      - key: GEOCODER_COUNTRIES
+        value: "us,ca,mx"
+      - key: MAPBOX_TOKEN         # optional but recommended; see README
+        sync: false

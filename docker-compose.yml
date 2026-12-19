@@ -1,0 +1,10 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_SECRET_KEY: local-dev-key
+      DJANGO_ALLOWED_HOSTS: "*"
+      GEOCODER_USER_AGENT: "weather-aware-truck-routing/1.0 (contact: you@example.com)"
+      MAPBOX_TOKEN: ${MAPBOX_TOKEN:-}
