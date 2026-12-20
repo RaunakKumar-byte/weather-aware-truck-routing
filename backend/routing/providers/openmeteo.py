@@ -9,7 +9,9 @@ import requests
 from ..errors import WeatherError
 
 URL = "https://api.open-meteo.com/v1/forecast"
-BATCH = 40
+BATCH = 100                      # locations per request: fewer calls means fewer chances to be rate limited
+RETRY_DELAYS = (1.5, 4, 9, 16)   # seconds between attempts; about 30 s in total, well under the 120 s worker timeout
+MAX_WAIT = 20
 HOURLY = "wind_speed_10m,wind_gusts_10m,rain,snowfall"
 
 
@@ -20,6 +22,13 @@ class Series:
     gust: list
     rain: list
     snow: list
+
+
+def _retry_after_seconds(resp):
+    try:
+        return float(resp.headers.get("Retry-After", ""))
+    except ValueError:
+        return None
 
 
 def snap(lat, lon, step=0.05):
@@ -47,7 +56,7 @@ class OpenMeteoClient:
 
         batches = [missing[i:i + BATCH] for i in range(0, len(missing), BATCH)]
         if batches:
-            with ThreadPoolExecutor(max_workers=6) as pool:
+            with ThreadPoolExecutor(max_workers=2) as pool:
                 for batch, series_list in zip(batches, pool.map(lambda b: self._request(b, start_date, end_date), batches)):
                     for p, s in zip(batch, series_list):
                         result[p] = s
@@ -71,8 +80,9 @@ class OpenMeteoClient:
             "start_date": start_date,
             "end_date": end_date,
         }
-        last = None
-        for attempt in range(4):
+        last, rate_limited = None, False
+        for attempt in range(len(RETRY_DELAYS) + 1):
+            retry_after = None
             try:
                 resp = self.http.get(URL, params=params, timeout=self.timeout)
             except requests.RequestException as exc:
@@ -84,7 +94,20 @@ class OpenMeteoClient:
                     reason = resp.json().get("reason", "bad request")
                     raise WeatherError(f"Weather service rejected the request: {reason}")
                 last = f"HTTP {resp.status_code}"
-            time.sleep(0.6 * (2 ** attempt))
+                if resp.status_code == 429:
+                    rate_limited = True
+                    retry_after = _retry_after_seconds(resp)
+            if attempt == len(RETRY_DELAYS):
+                break
+            delay = RETRY_DELAYS[attempt]
+            if retry_after:
+                delay = min(max(delay, retry_after), MAX_WAIT)
+            time.sleep(delay)
+        if rate_limited:
+            raise WeatherError(
+                "The free weather service is rate-limiting this server right now. "
+                "Wait a minute and try again."
+            )
         raise WeatherError(f"Weather service failed after retries: {last}")
 
     @staticmethod

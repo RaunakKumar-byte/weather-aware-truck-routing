@@ -40,7 +40,7 @@ export default function PlaceInput({ id, label, value, onChange }) {
       } catch (err) {
         if (err.name !== "AbortError") setStatus(err.message);
       }
-    }, 350);
+    }, 600);
   }
 
   function choose(place) {
