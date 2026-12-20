@@ -8,10 +8,6 @@ services:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_ALLOWED_HOSTS
-        value: "*"                # tighten to your onrender.com hostname after the first deploy
+        value: "*"
       - key: GEOCODER_USER_AGENT
-        value: "weather-aware-truck-routing/1.0 (contact: you@example.com)"
-      - key: GEOCODER_COUNTRIES
-        value: "us,ca,mx"
-      - key: MAPBOX_TOKEN         # optional but recommended; see README
-        sync: false
+        value: "weather-aware-truck-routing/1.0 (contact: singhraunakkumar524@gmail.com)"
