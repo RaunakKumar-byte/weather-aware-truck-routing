@@ -8,7 +8,7 @@ function CheckpointTable({ route, onFocus }) {
       <div className="table-scroll">
         <table>
           <thead>
-            <tr><th>Mile</th><th>ETA</th><th>Risk</th><th>Wind</th><th>Rain</th><th>Snow</th></tr>
+            <tr><th>Mile</th><th>ETA</th><th>Risk</th><th>Wind mph</th><th>Rain in/h</th><th>Snow in/h</th></tr>
           </thead>
           <tbody>
             {route.checkpoints.map((c) => {
@@ -19,9 +19,9 @@ function CheckpointTable({ route, onFocus }) {
                   <td>{Math.round(c.mile)}</td>
                   <td>{fmtTime(c.eta)}{!c.forecast_covered && " *"}</td>
                   <td><span className="pill" style={{ background: level.color, color: level.ink }}>{level.label}</span></td>
-                  <td>{Math.round(c.weather.wind_mph)} mph</td>
-                  <td>{c.weather.rain_in_hr.toFixed(2)} in/h</td>
-                  <td>{c.weather.snow_in_hr.toFixed(2)} in/h</td>
+                  <td>{Math.round(c.weather.wind_mph)}</td>
+                  <td>{c.weather.rain_in_hr.toFixed(2)}</td>
+                  <td>{c.weather.snow_in_hr.toFixed(2)}</td>
                 </tr>
               );
             })}

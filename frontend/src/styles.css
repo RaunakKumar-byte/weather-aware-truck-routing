@@ -70,7 +70,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 .table-scroll { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 th { position: sticky; top: 0; background: var(--asphalt); color: #fff; text-align: left; padding: 7px 8px; font-weight: 700; }
-td { padding: 6px 8px; border-top: 1px solid #e3e8ec; white-space: nowrap; }
+td { padding: 6px 6px; border-top: 1px solid #e3e8ec; white-space: nowrap; }
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: #eaf1f8; }
 .pill { display: inline-block; padding: 1px 8px; border-radius: 3px; font-weight: 700; font-size: 12.5px; }
