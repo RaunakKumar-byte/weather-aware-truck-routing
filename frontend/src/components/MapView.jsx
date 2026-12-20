@@ -1,20 +1,8 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { LEVELS, LEVEL_BY_KEY, ROUTE_COLORS, fmtTime } from "../risk";
-
-let heatPlugin;
-function loadHeatPlugin() {
-  // leaflet.heat is a plain script that expects a global L.
-  if (!heatPlugin) {
-    window.L = L;
-    heatPlugin = import("leaflet.heat");
-  }
-  return heatPlugin;
-}
-
-const HEAT_GRADIENT = { 0.0: "#2e9e6b", 0.3: "#e3b505", 0.55: "#f08a24", 0.8: "#d6402f", 1.0: "#5b2a86" };
-const heatRadius = (zoom) => Math.min(70, 10 + zoom * 4);
+import { LEVEL_BY_KEY, ROUTE_COLORS, fmtTime } from "../risk";
+import { HeatCanvas } from "./heatCanvas";
 
 export default function MapView({ routes, selectedId, onSelect, heatmap, hour, showHeat, focus }) {
   const el = useRef(null);
@@ -29,22 +17,17 @@ export default function MapView({ routes, selectedId, onSelect, heatmap, hour, s
   // One-time map setup.
   useEffect(() => {
     const m = L.map(el.current, { zoomControl: true, preferCanvas: true }).setView([39.5, -98.35], 4);
-   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  attribution: "&copy; OpenStreetMap contributors",
-  maxZoom: 19,
-}).addTo(m);
-    // Routes live in their own pane above the heat canvas so the heatmap never hides them.
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19,
+    }).addTo(m);
+    // Routes live in their own pane above the heat layer so the weather never hides them.
     m.createPane("routes").style.zIndex = 450;
     renderer.current = L.canvas({ pane: "routes", padding: 0.3 });
     routeLayer.current = L.layerGroup().addTo(m);
 
-    loadHeatPlugin().then(() => {
-      if (!map.current) return;
-      heat.current = L.heatLayer([], { radius: heatRadius(m.getZoom()), blur: 22, max: 1, minOpacity: 0.3, gradient: HEAT_GRADIENT }).addTo(m);
-      paintHeat();
-    });
-    m.on("zoomend", () => heat.current?.setOptions({ radius: heatRadius(m.getZoom()) }));
-
+    m.createPane("heat").style.zIndex = 350;   // under the routes pane (450)
+    heat.current = new HeatCanvas({ pane: "heat" }).addTo(m);
     const resize = new ResizeObserver(() => m.invalidateSize());
     resize.observe(el.current);
     map.current = m;
@@ -57,7 +40,7 @@ export default function MapView({ routes, selectedId, onSelect, heatmap, hour, s
     frame.current = requestAnimationFrame(() => {
       const { heatmap: h, hour: hr, showHeat: on } = latest.current;
       if (!heat.current) return;
-      heat.current.setLatLngs(on && h ? h.points.map(([lat, lon, scores]) => [lat, lon, LEVELS[scores[hr]].weight]) : []);
+      heat.current.setPoints(on && h ? h.points.map(([lat, lon, scores]) => [lat, lon, scores[hr]]) : []);
     });
   }
   useEffect(paintHeat, [heatmap, hour, showHeat]);
