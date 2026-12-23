@@ -1,5 +1,7 @@
 import logging
 
+from .providers.fallback import FallbackWeather
+from .providers.metno import MetNoClient
 from django.conf import settings
 from django.core.cache import cache
 from django.http import JsonResponse
@@ -28,7 +30,6 @@ def geocode(request):
     except AnalysisError as exc:
         return Response({"error": str(exc)}, status=exc.status)
 
-
 @api_view(["POST"])
 def analyze_route(request):
     serializer = AnalyzeRequestSerializer(data=request.data)
@@ -36,7 +37,11 @@ def analyze_route(request):
         return Response({"error": "Invalid request.", "fields": serializer.errors}, status=400)
 
     router = OsrmClient(settings.ROUTING_BASE_URL, settings.ROUTING_PROFILE, settings.MAPBOX_TOKEN)
-    weather = OpenMeteoClient(cache=cache)
+    # Open-Meteo first; if it rate-limits this server, fall back to MET Norway.
+    weather = FallbackWeather(
+        OpenMeteoClient(cache=cache, retry_delays=(1.0, 3.0)),
+        MetNoClient(settings.GEOCODER_USER_AGENT, cache=cache),
+    )
     try:
         result = service.analyze(
             serializer.validated_data, router, weather,
@@ -45,4 +50,10 @@ def analyze_route(request):
     except AnalysisError as exc:
         log.warning("analysis failed: %s", exc)
         return Response({"error": str(exc)}, status=exc.status)
+
+    if weather.used != "open-meteo":
+        result["meta"]["warnings"].append(
+            "Open-Meteo was rate-limiting this server, so the MET Norway forecast was used. "
+            "It has no gust or snowfall data: gusts equal sustained wind and snow is estimated from temperature."
+        )
     return Response(result)

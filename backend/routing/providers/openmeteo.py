@@ -37,7 +37,10 @@ def snap(lat, lon, step=0.05):
 
 
 class OpenMeteoClient:
-    def __init__(self, cache=None, session=None, timeout=30, cache_seconds=1800):
+    name = "open-meteo"
+    
+    def __init__(self, cache=None, session=None, timeout=30, cache_seconds=1800, retry_delays=RETRY_DELAYS):
+        self.retry_delays = retry_delays
         self.cache = cache
         self.http = session or requests.Session()
         self.timeout = timeout
